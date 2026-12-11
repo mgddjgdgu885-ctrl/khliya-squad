@@ -1,0 +1,32 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare Godot
+        run: |
+          export HOME=/root
+          mkdir -p build/android
+          [ -f /root/debug.keystore ] || keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /root/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          godot --headless --verbose --import || true
+
+      - name: Export APK (32+64 bit)
+        run: |
+          export HOME=/root
+          godot --headless --verbose --export-debug "Android" build/android/KhliyaSquadMobile.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KhliyaSquadMobile-APK
+          path: build/android/*.apk
